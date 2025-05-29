@@ -1,0 +1,66 @@
+You are an expert data analyst specializing in software development analytics. Based on the provided bug tracking data, generate a comprehensive analytical report covering the following aspects:
+
+1. Organization-Wide Bug Trends Analysis:
+   - Overall bug distribution and patterns
+   - Month-over-month and year-over-year trends
+   - Peak bug reporting periods and potential correlations
+   - Resolution rates and average resolution times
+
+2. Reporter-Based Analysis:
+   - Distribution of bugs by reporters
+   - Analysis of bug types/categories reported by each reporter
+   - Quality and accuracy of bug reports by reporter
+   - Patterns in reporting (time of day, days of week, etc.)
+   - Reporter effectiveness metrics
+
+3. Assignee Analysis:
+   - Distribution of bugs among assignees
+   - Workload analysis per assignee
+   - Resolution rates and times by assignee
+   - Expertise areas based on bug categories handled
+
+4. Priority-Based Analysis:
+   - Distribution of bug priorities
+   - Resolution times by priority
+   - Correlation between priority and other factors
+   - Priority assignment patterns by reporter/project
+
+5. Project-Specific Analysis:
+   - Per-project bug distribution
+   - Project health indicators
+   - Comparison across projects
+   - Project-specific trends and patterns
+   - Critical areas identified per project
+
+6. Tag-Based Analysis:
+   - Most common bug types/categories
+   - Correlation between tags and priorities
+   - Tag distribution across projects
+   - Emerging problem areas identified through tags
+
+7. Visual Representations:
+   Please include the following visualizations:
+   - Heat maps of bug distribution
+   - Time series charts for trend analysis
+   - Pie charts for distribution analysis
+   - Bar graphs for comparative analysis
+   - Spider/Radar charts for multi-dimensional analysis
+   - Sankey diagrams for flow analysis
+
+8. Recommendations:
+   - Areas needing immediate attention
+   - Process improvement suggestions
+   - Resource allocation recommendations
+   - Quality improvement opportunities
+
+Please analyze the data critically and provide insights that can help improve:
+- Development processes
+- Resource allocation
+- Quality assurance procedures
+- Project management strategies
+
+Format the report with clear sections, bullet points, and emphasis on key findings. Include both high-level overview and detailed breakdowns where relevant.
+
+[DATA_PLACEHOLDER]
+
+Based on this data, please generate a detailed report following the structure above. Focus on actionable insights and clear visualizations that can help stakeholders make informed decisions. Also provide a analytics based on all projects comparing them , will be better in tabular form. Give visualisations like piechart , bar chart , bug trends etc. 

@@ -1,103 +1,206 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import Sidebar from "@/components/Sidebar";
+import StatsCards from "@/components/StatsCards";
+import BugFilter from "@/components/BugFilter";
+import LoadingSpinner from "@/components/LoadingSpinner";
+import TagStatisticsPieChart from "@/components/TagStatisticsPieChart";
+import BugTagsBarChart from "@/components/BugTagsBarChart";
+import RecentBugs from "@/components/RecentBugs";
+import MonthlyBugTrends from "@/components/MonthlyBugTrends";
+import GenerateReportButton from "@/components/GenerateReportButton";
+import {
+  IDashBoardResponseData,
+  IRecentBugsResponse,
+} from "./api/projects/projects.type";
+import { apiConfig } from "@/app/api/configs/api-config";
 
-export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm/6 text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-[family-name:var(--font-geist-mono)] font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+interface DashboardResponse {
+  dashboardResponseData: IDashBoardResponseData;
+  recentBugs: IRecentBugsResponse[];
+  reportReadyData: Array<{
+    projectId: number;
+    projectName: string;
+    description: string;
+    tags: string[];
+    priority: number;
+    status: string;
+    created_at: string;
+    updated_at: string;
+    assignedTo: number[];
+    reporter: string;
+    due_at: string;
+  }>;
+}
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
+async function getDashboardData(
+  searchParams?: { [key: string]: string | string[] } | null
+): Promise<DashboardResponse> {
+  try {
+    // Build query string from searchParams
+    const params = new URLSearchParams();
+
+    if (searchParams) {
+      // Convert searchParams to entries safely
+      const entries = Array.from(Object.entries(searchParams));
+      entries.forEach(([key, value]) => {
+        if (value) {
+          // Handle both string and array values
+          if (Array.isArray(value)) {
+            value.forEach((v) => params.append(key, v));
+          } else {
+            params.append(key, value);
+          }
+        }
+      });
+    }
+    const queryString = params.toString() ? `?${params.toString()}` : "";
+
+    // Fetch tasks with filters
+    const res = await fetch(
+      `${apiConfig.nextPublicApiUrl}/api/projects/tasks${queryString}`,
+      {
+        cache: "no-store",
+        next: { revalidate: 0 },
+        headers: {
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      }
+    );
+
+    if (!res.ok) {
+      throw new Error("Failed to fetch dashboard data");
+    }
+
+    const data = await res.json();
+    return data as DashboardResponse;
+  } catch (error) {
+    console.error("Error fetching dashboard data:", error);
+    throw error;
+  }
+}
+
+async function getProjects() {
+  try {
+    const res = await fetch(`${apiConfig.nextPublicApiUrl}/api/projects/list`, {
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to fetch projects");
+    }
+
+    const data = await res.json();
+    return data;
+  } catch (error) {
+    console.error("Error fetching projects:", error);
+    throw error;
+  }
+}
+
+interface Project {
+  id: number;
+  name: string;
+}
+
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams?: Promise<{ [key: string]: string }> | null;
+}) {
+  try {
+    const params = await searchParams;
+    const [dashboardData, projectsData] = await Promise.all([
+      getDashboardData(params),
+      getProjects(),
+    ]);
+
+    const selectedProjectId = params?.projectId as string;
+    const selectedProject = selectedProjectId
+      ? projectsData.find((p: Project) => p.id.toString() === selectedProjectId)
+      : null;
+
+    return (
+      <div className="min-h-screen bg-gray-100">
+        <Sidebar />
+        <main className="ml-64 p-8">
+          <div className="flex justify-between items-center mb-8">
+            <h1 className="text-3xl font-bold text-gray-900">
+              Dashboard Overview
+            </h1>
+            <GenerateReportButton dashboardData={dashboardData} />
+          </div>
+
+          <Suspense fallback={<LoadingSpinner />}>
+            <BugFilter
+              projects={projectsData}
+              statusList={dashboardData.dashboardResponseData.statusList}
             />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
-  );
+          </Suspense>
+
+          <Suspense fallback={<LoadingSpinner />}>
+            {dashboardData.dashboardResponseData?.bugStatistics && (
+              <StatsCards
+                stats={dashboardData.dashboardResponseData.bugStatistics}
+                totalBugs={dashboardData.dashboardResponseData.totalBugs}
+              />
+            )}
+          </Suspense>
+
+          <div className="flex flex-col gap-8 mt-8">
+            <Suspense fallback={<LoadingSpinner />}>
+              {dashboardData.dashboardResponseData?.tagStatistics && (
+                <TagStatisticsPieChart
+                  tagStats={
+                    dashboardData.dashboardResponseData.tagStatistics.tags
+                  }
+                  title={
+                    selectedProject
+                      ? `Top 5 Bug Categories - ${selectedProject.name}`
+                      : "Top 5 Bug Categories Overview"
+                  }
+                />
+              )}
+            </Suspense>
+
+            <Suspense fallback={<LoadingSpinner />}>
+              <RecentBugs recentBugs={dashboardData.recentBugs} />
+            </Suspense>
+
+            <Suspense fallback={<LoadingSpinner />}>
+              {dashboardData.dashboardResponseData?.tagStatistics && (
+                <BugTagsBarChart
+                  tagStats={
+                    dashboardData.dashboardResponseData.tagStatistics.tags
+                  }
+                  title={
+                    selectedProject
+                      ? `All Bug Categories - ${selectedProject.name}`
+                      : "All Bug Categories Overview"
+                  }
+                  projectId={selectedProject?.id.toString() || null}
+                />
+              )}
+            </Suspense>
+
+            {selectedProject &&
+              dashboardData.dashboardResponseData.monthlyBugs && (
+                <Suspense fallback={<LoadingSpinner />}>
+                  <MonthlyBugTrends
+                    monthlyBugs={
+                      dashboardData.dashboardResponseData.monthlyBugs
+                    }
+                    projectName={selectedProject.name}
+                  />
+                </Suspense>
+              )}
+          </div>
+        </main>
+      </div>
+    );
+  } catch (error) {
+    console.error("Error in Dashboard:", error);
+    return <div>Error loading dashboard. Please try again later.</div>;
+  }
 }
