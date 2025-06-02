@@ -242,8 +242,7 @@ export class ProjectsService {
     const statusList = await this.getStatusList(flatTasks);
     // //get  list of recent bugs based on project and overall
     const recentBugs = await this.getRecentBugs(flatTasks, allUsers);
-    // const bugStatistics: IAllProjectsCalculatedResponse =
-    //   await this.calculateBugMatrix(flatTasks, totalBugs);
+
     const [bugStatistics, tagStatistics, monthlyBugs] = await Promise.all([
       this.calculateBugMatrix(flatTasks, totalBugs),
       this.calculateTagStatistics(flatTasks),
@@ -311,8 +310,7 @@ export class ProjectsService {
   ): Promise<ITagStatistics> {
     const tagCounts: Record<string, number> = {};
     let totalCount = 0;
-    // let pieChartData = [];
-    // let barChartData = [];
+
     for (const task of tasks) {
       for (const tag of task.tag_names) {
         // Handle special cases first
@@ -362,42 +360,6 @@ export class ProjectsService {
     };
     return query;
   }
-
-  // async getListOfProjectAndBugs(req: NextRequest) {
-  //   const key = `List-Of-Project-And-Bugs`;
-  //   const cachedData = await getCached(key);
-  //   if (cachedData) {
-  //     return cachedData;
-  //   }
-
-  //   const allActiveProjects = (await this.getAllActiveProjects()).projects;
-
-  //   const projectIdsAndName = allActiveProjects.map((p) => ({
-  //     projectId: p.id,
-  //     projectName: p.name,
-  //   }));
-
-  //   const projectListWithData = [];
-  //   for (const data of projectIdsAndName) {
-  //     const projectDetail = await this.getAllTasksForGivenProjectId(
-  //       data.projectId.toString(),
-  //       req
-  //     );
-  //     const totalBugs = projectDetail.count;
-  //     const calculateData = await this.calculateBugMatrix(
-  //       projectDetail.tasks,
-  //       totalBugs
-  //     );
-  //     const response = {
-  //       id: data.projectId,
-  //       name: data.projectName,
-  //       ...calculateData,
-  //     };
-  //     projectListWithData.push(response);
-  //   }
-  //   await setCached(key, projectListWithData);
-  //   return projectListWithData;
-  // }
 
   async getStatusList(tasks: ITaskResponse[]) {
     const statusList = tasks.map((t) => t.status.toLocaleUpperCase());
