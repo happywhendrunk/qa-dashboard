@@ -5,34 +5,14 @@ import { apiConfig } from "@/app/api/configs/api-config";
 import {
   IDashBoardResponseData,
   IRecentBugsResponse,
+  IReportReadyData,
 } from "@/app/api/projects/projects.type";
-
-interface ReportReadyData {
-  projectId: number;
-  tasks: Array<{
-    description: string;
-    tags: string[];
-    priority: number;
-    status: string;
-    created_at: string;
-    updated_at: string;
-    assignedTo: number[];
-    reporter: string;
-    due_at: string;
-  }>;
-  statistics: {
-    totalBugs: number;
-    resolvedBugs: number;
-    criticalBugs: number;
-    averageResolutionTime: number;
-  };
-}
 
 interface GenerateReportButtonProps {
   dashboardData: {
     dashboardResponseData: IDashBoardResponseData;
     recentBugs: IRecentBugsResponse[];
-    reportReadyData: Record<string, ReportReadyData>;
+    reportReadyData: Record<string, IReportReadyData>;
   };
 }
 

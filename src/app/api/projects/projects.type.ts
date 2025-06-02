@@ -120,7 +120,6 @@ export enum Priority {
 
 export const AllProjectsCalculatedResponse = object({
   totalNumberOfCriticalBugs: string(),
-  estimatedBugSolvingTimeInDays: number(),
   bugResolvedPercentage: number(),
   numberOfBugsResolved: number(),
 });
@@ -141,6 +140,13 @@ export const TagStatistics = object({
 });
 
 export type ITagStatistics = z.infer<typeof TagStatistics>;
+export interface IReportReadyData {
+  totalBugs: number;
+  criticalBugs: number;
+  resolvedBugs: number;
+  tagStatistics: Record<string, number>;
+}
+
 export const DashboardResponseData = object({
   tasks: array(TaskResponse),
   totalBugs: number(),
@@ -156,19 +162,14 @@ export type IDashBoardResponseData = z.infer<typeof DashboardResponseData>;
 
 export const RecentBugsResponse = object({
   projectId: number(),
-  created_at: iso.datetime(),
-  updated_at: iso.datetime(),
+  createdAt: iso.datetime(),
+  updatedAt: iso.datetime(),
   tags: array(string()),
   priority: string(),
   description: string(),
+  assignedTo: array(string()),
   referredBy: string(),
   projectName: string(),
-  assignedTo: array(
-    object({
-      name: string(),
-      email: string(),
-    }).optional()
-  ),
 });
 
 export type IRecentBugsResponse = z.infer<typeof RecentBugsResponse>;

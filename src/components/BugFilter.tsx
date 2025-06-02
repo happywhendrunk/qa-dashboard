@@ -60,11 +60,13 @@ const BugFilter = ({ projects, statusList }: BugFilterProps) => {
             value={searchParams.get("projectId") || ""}
           >
             <option value="">All Projects</option>
-            {projects.map((project) => (
-              <option key={project.id} value={project.id.toString()}>
-                {project.name}
-              </option>
-            ))}
+            {projects
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map((project) => (
+                <option key={project.id} value={project.id.toString()}>
+                  {project.name}
+                </option>
+              ))}
           </select>
         </div>
 

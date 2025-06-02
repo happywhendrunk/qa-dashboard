@@ -11,7 +11,7 @@ export default function RecentBugs({ recentBugs }: RecentBugsProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {recentBugs.map((bug) => (
           <div
-            key={`${bug.projectId}-${bug.created_at}`}
+            key={`${bug.projectId}-${bug.createdAt}`}
             className="bg-gray-50 p-4 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow"
           >
             <div className="flex justify-between items-start mb-2">
@@ -57,7 +57,7 @@ export default function RecentBugs({ recentBugs }: RecentBugsProps) {
                             key={idx}
                             className="inline-flex items-center px-2 py-1 bg-gray-200 text-xs rounded"
                           >
-                            {user.email}
+                            {user}
                           </span>
                         )
                     )
@@ -87,7 +87,7 @@ export default function RecentBugs({ recentBugs }: RecentBugsProps) {
             </div>
 
             <div className="mt-3 text-xs text-gray-400">
-              Created: {new Date(bug.created_at).toLocaleDateString()}
+              Created: {new Date(bug.createdAt).toLocaleDateString()}
             </div>
           </div>
         ))}

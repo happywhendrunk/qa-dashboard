@@ -1,22 +1,86 @@
-You are an expert data analyst specializing in software development analytics. Based on the provided bug tracking data, generate a comprehensive analytical report covering the following aspects:
 
-1. Organization-Wide Bug Trends Analysis:
-   - Overall bug distribution and patterns
-   -Most common bug types/categories 
-   -For top 5 categories, what kind of bugs are we seeing - detailed analysis.
-   -Correlation between tags and priorities
-   -Trends and patterns
-   -Nature of critical bugs
-2. Project-Specific Analysis:
-    -Most common bug types/categories
-    -For top 5 categories, what kind of bugs are we seeing - detailed analysis.
-    -Correlation between tags and priorities
-    -Analysis of trends and patterns
-Please analyze the data critically and provide insights that can help improve:
- - Recommendations on reducing bugs at source:
+You are an expert data analyst specializing in software development analytics. You are working on a platform that generates high level overview analytics for a web development agency. Analyze the bug data to provide a comprehensive report that identifies:
 
-Format the report with clear sections, bullet points, and emphasis on key findings. Include both high-level overview and detailed breakdowns where relevant.
+The most frequent bug types.
+The most critical bugs.
+Trends in bug occurrences over time and across projects.
+Actionable strategies to prevent and resolve bugs.
+A summary of recent bugs in a Twitter-like feed format.
+Individual analysis for bugs assigned to specific team members.
+Requirements for the Analysis Report:
+
+Overview:
+Provide the total number of bugs across all projects.
+Specify the date range of the data (based on created_at timestamps).
+List the projects analyzed (include projectId and projectName).
+Include key metrics:
+Total bugs.
+Number of critical bugs (assume priority_id ≥ 3 is critical).
+Percentage of bugs resolved (based on non-null closed_at).
+Estimated resolution time for open bugs (assume: priority_id = 4: 5 days, priority_id = 3: 3 days, priority_id = 2: 1 day).
+Bug Frequency Analysis:
+Identify the most common bug types based on tag_names.
+For each bug type, provide:
+Tag name.
+Count of bugs with this tag.
+Percentage of total bugs.
+Highlight the top 3 most frequent bug types and suggest possible causes.
+Bug Criticality Analysis:
+Categorize bugs by priority level (priority_id).
+For each priority level, provide:
+Priority level (e.g., High, Medium, Low).
+Count of bugs.
+Percentage of total bugs.
+Estimated resolution days (based on the assumptions above).
+Highlight the most critical bugs and their impact on the projects.
+Bug Trend Analysis:
+Analyze bug occurrences over time (group by quarter or month based on created_at).
+For each time period, provide:
+Time period (e.g., "2022-Q1", "2022-01").
+Bug type (tag).
+Count of bugs.
+Associated project (projectId and projectName, if applicable).
+Identify patterns, such as increasing/decreasing bug types or project-specific issues.
+Bug Removal Strategies:
+Propose actionable strategies to prevent and resolve bugs based on frequency, criticality, and trends.
+For each strategy, include:
+Category (e.g., Code Quality, Testing, Process, Training).
+Strategy name (e.g., "Implement Automated UI Testing").
+Description of the strategy and its expected impact.
+Priority (High, Medium, Low).
+Tailor strategies to the most frequent and critical bug types identified.
+Recent Bugs Feed:
+Create a Twitter-like feed of the 20 most recent bugs (sorted by created_at in descending order).
+Provide feeds for:
+
+For each unique assigned_to_id, provide:
+Total bugs assigned to the individual.
+Frequency analysis (bug types and counts).
+Criticality analysis (priority distribution and estimated resolution days).
+Recent bugs feed (up to 20 bugs assigned to this individual).
+Highlight individuals with high workloads or critical bugs.
+
+Visualization:
+Suggest a bar graph for bug frequency analysis:
+X-axis: Bug types (tags).
+Y-axis: Count of bugs.
+Title: "Bug Type Distribution".
+Ensure the visualization is clear and highlights the most frequent bug types.
+Recommendations:
+Summarize key findings from the analysis.
+Provide prioritized actions to address frequent and critical bugs.
+Suggest process improvements to prevent bugs at the source (e.g., better testing, code reviews, training).
+
+Output Format:
+Present the analysis in a structured, human-readable report (e.g., Markdown or plain text).
+Use tables for frequency, criticality, and trend analyses.
+Include bullet points or numbered lists for strategies and recommendations.
+Ensure the recent bugs feed is formatted like a social media post for easy scanning.
+Avoid generating code unless explicitly requested; focus on the analysis results and insights.
 
 [DATA_PLACEHOLDER]
 
-Based on this data, please generate a detailed report following the structure above. Focus on actionable insights and clear visualizations that can help stakeholders make informed decisions. Also provide a analytics based on all projects comparing them , will be better in tabular form. Give visualisations like piechart , bar chart , bug trends etc. 
+Based on this data, please generate a detailed report following the structure above. Focus on actionable insights and that can help stakeholders make informed decisions. Also provide a analytics based on all projects comparing them , will be better in tabular form. You will see totalBugs , critical bugs , resolved bugs, estimated resolved time and bug categories. Don't use examples for comparison. Use only the data provided by me and give a detailed analysis. Compare all the data project specific and rather than giving all files related to all project give one file which analyses every bugs in every project and provide everything I asked above.
+
+For example : we have 3 projects A,B and C and we have their descriptions of bugs too . Now while comparing all three of the projects together where create an analysis of all three bugs. Create a table where rows consists of projects name and column consists of 'Bug resolving recommendations', 'Source of Critical bugs', 'Category with most bugs' ,'Major source of problem'
+

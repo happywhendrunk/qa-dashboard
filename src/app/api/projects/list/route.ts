@@ -1,3 +1,3 @@
-import { getListOfProjectAndBugs } from "../projects.controller";
+// import { getListOfProjectAndBugs } from "../projects.controller";
 
-export const GET = getListOfProjectAndBugs;
+// export const GET = getListOfProjectAndBugs;

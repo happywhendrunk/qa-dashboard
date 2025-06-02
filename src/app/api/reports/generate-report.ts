@@ -3,30 +3,13 @@ import path from "path";
 import {
   IDashBoardResponseData,
   IRecentBugsResponse,
+  IReportReadyData,
 } from "../projects/projects.type";
 
 interface ReportData {
   dashboardResponseData: IDashBoardResponseData;
   recentBugs: IRecentBugsResponse[];
-  reportReadyData: Record<
-    string,
-    {
-      projectId: number;
-      tags: string[];
-      priority: number;
-      status: string;
-      created_at: string;
-      updated_at: string;
-      assignedTo: number[];
-      reporter: string;
-      statistics: {
-        totalBugs: number;
-        resolvedBugs: number;
-        criticalBugs: number;
-        averageResolutionTime: number;
-      };
-    }
-  >;
+  reportReadyData: Record<string, IReportReadyData>;
 }
 
 export async function generateBugReport(data: ReportData) {
@@ -46,20 +29,12 @@ export async function generateBugReport(data: ReportData) {
       // Create project-specific data
       const projectReport = {
         projectName,
-        projectId: projectData.projectId,
-        bugData: {
-          tags: projectData.tags,
-          priority:
-            ["CRITICAL", "IMPORTANT", "NORMAL", "MINOR"][
-              projectData.priority - 1
-            ] || "NONE",
-          status: projectData.status,
-          created_at: projectData.created_at,
-          updated_at: projectData.updated_at,
-          assignedTo: projectData.assignedTo,
-          reporter: projectData.reporter,
+        statistics: {
+          totalBugs: projectData.totalBugs,
+          criticalBugs: projectData.criticalBugs,
+          resolvedBugs: projectData.resolvedBugs,
         },
-        statistics: projectData.statistics,
+        tagStatistics: projectData.tagStatistics,
         recentBugs: data.recentBugs.filter(
           (bug) => bug.projectName === projectName
         ),

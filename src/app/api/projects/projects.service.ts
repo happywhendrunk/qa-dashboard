@@ -31,9 +31,9 @@ export class ProjectsService {
 
     const projectDataFromCache = await getCached("All-Projects");
 
-    // if (projectDataFromCache) {
-    //   return projectDataFromCache;
-    // }
+    if (projectDataFromCache) {
+      return projectDataFromCache;
+    }
 
     const projectUrl = bugHerdEndpoints.listAllProjects;
 
@@ -49,11 +49,11 @@ export class ProjectsService {
   async getAllActiveProjects(): Promise<IProjectData> {
     const key = "All-Active-Projects";
 
-    // const projectDataFromCache = await getCached("All-Active-Projects");
+    const projectDataFromCache = await getCached("All-Active-Projects");
 
-    // if (projectDataFromCache) {
-    //   return projectDataFromCache;
-    // }
+    if (projectDataFromCache) {
+      return projectDataFromCache;
+    }
 
     const activeProjectUrl = bugHerdEndpoints.listActiveProjects;
 
@@ -70,9 +70,9 @@ export class ProjectsService {
 
     const dataFromCache = await getCached(key);
 
-    // if (dataFromCache) {
-    //   return dataFromCache;
-    // }
+    if (dataFromCache) {
+      return dataFromCache;
+    }
 
     const project: IProjectData = await this.getAllActiveProjects();
 
@@ -94,11 +94,11 @@ export class ProjectsService {
     const tasksInCache = await getCached(key);
 
     // if data is found in cache return directly from there
-    // if (tasksInCache) {
-    //   return tasksInCache;
-    // }
+    if (tasksInCache) {
+      return tasksInCache;
+    }
     const entireTasksWithinAProject = [];
-    let page = 1;
+    const page = 1;
     let totalCount = 0;
 
     // Fetch first page to get total count
@@ -188,12 +188,13 @@ export class ProjectsService {
   async getAllTasksAcrossProjects(req: NextRequest) {
     const queries = await this.getQueriesFromURL(req);
     const activeProjects = await this.getAllActiveProjects();
+    const allUsers = await this.userService.getAllUsers();
     const key = `ALL-PROJECTS-WITH-TASKS-${queries.projectId}:${queries.status}:${queries.priority}:${queries.startDate}:${queries.endDate}:${queries.reporter}:${queries.assignedToId}`;
 
     const cachedData = await getCached(key);
-    // if (cachedData) {
-    //   return cachedData;
-    // }
+    if (cachedData) {
+      return { ...cachedData, activeProjects };
+    }
 
     let flatTasks: ITaskResponse[];
     let totalBugs: number = 0;
@@ -223,34 +224,39 @@ export class ProjectsService {
         : allProjectsTasks;
 
       flatTasks = filteredTasks.flatMap((t) => t.tasks);
+
       // tagStatistics = await this.calculateTagStatistics(flatTasks);
       // Apply reporter filter
-      if (queries.reporter) {
-        flatTasks.filter((t) =>
+      // if reporter is others then filter out the qa emails
+      if (queries.reporter !== undefined) {
+        flatTasks = flatTasks.filter((t) =>
           queries.reporter === BugReporter.QA
             ? emailOfQAs.includes(t.requester_email)
             : !emailOfQAs.includes(t.requester_email)
         );
       }
 
-      totalBugs = filteredTasks.reduce((acc, cur) => acc + (cur.count || 0), 0);
+      totalBugs = flatTasks.length;
     }
 
-    //get list of status based on project
     const statusList = await this.getStatusList(flatTasks);
-
-    //get  list of recent bugs based on project and overall
-    const recentBugs = await this.getRecentBugs(flatTasks);
+    // //get  list of recent bugs based on project and overall
+    const recentBugs = await this.getRecentBugs(flatTasks, allUsers);
     // const bugStatistics: IAllProjectsCalculatedResponse =
     //   await this.calculateBugMatrix(flatTasks, totalBugs);
+    const [bugStatistics, tagStatistics, monthlyBugs] = await Promise.all([
+      this.calculateBugMatrix(flatTasks, totalBugs),
+      this.calculateTagStatistics(flatTasks),
+      this.calculateMonthlyBugs(flatTasks),
+    ]);
 
     const dashboardResponseData: IDashBoardResponseData = {
       tasks: flatTasks,
       totalBugs,
-      bugStatistics: await this.calculateBugMatrix(flatTasks, totalBugs),
-      tagStatistics: await this.calculateTagStatistics(flatTasks),
+      bugStatistics,
+      tagStatistics,
       statusList,
-      monthlyBugs: await this.calculateMonthlyBugs(flatTasks),
+      monthlyBugs,
       // monthlyBugs: queries.projectId
       //   ? await this.calculateMonthlyBugs(flatTasks)
       //   : undefined,
@@ -258,9 +264,17 @@ export class ProjectsService {
     const reportReadyData = await this.generateReportReadyData(
       dashboardResponseData
     );
-
-    await setCached(key, dashboardResponseData);
-    return { dashboardResponseData, recentBugs, reportReadyData };
+    await setCached(key, {
+      dashboardResponseData,
+      recentBugs,
+      reportReadyData,
+    });
+    return {
+      dashboardResponseData,
+      recentBugs,
+      reportReadyData,
+      activeProjects,
+    };
   }
 
   async calculateBugMatrix(
@@ -269,16 +283,11 @@ export class ProjectsService {
   ): Promise<IAllProjectsCalculatedResponse> {
     let resolvedRate: number = 0;
     let criticalBugs: number = 0;
-    let totalBugSolvingTime: number = 0;
     let numberOfBugsResolved: number = 0;
 
     for (const task of tasks) {
       if (task.status === Status.DONE) {
         numberOfBugsResolved++;
-        const bugCreatedTime = new Date(task.created_at).getTime();
-        const bugResolvedTime = new Date(task.updated_at).getTime();
-        const durationMs = bugResolvedTime - bugCreatedTime;
-        if (durationMs > 0) totalBugSolvingTime += durationMs;
       }
       if (task.priority_id === PriorityId.CRITICAL) {
         criticalBugs++;
@@ -288,17 +297,10 @@ export class ProjectsService {
     resolvedRate = +((numberOfBugsResolved / totalNumberOfBugs) * 100).toFixed(
       2
     );
-    const averageBugResolutionTime =
-      numberOfBugsResolved > 0
-        ? (
-            totalBugSolvingTime /
-            numberOfBugsResolved /
-            (1000 * 60 * 60 * 24)
-          ).toFixed(2)
-        : 0;
+
     return {
       totalNumberOfCriticalBugs: criticalBugs.toString(),
-      estimatedBugSolvingTimeInDays: +averageBugResolutionTime,
+
       bugResolvedPercentage: resolvedRate,
       numberOfBugsResolved,
     };
@@ -361,41 +363,41 @@ export class ProjectsService {
     return query;
   }
 
-  async getListOfProjectAndBugs(req: NextRequest) {
-    const key = `List-Of-Project-And-Bugs`;
-    const cachedData = await getCached(key);
-    if (cachedData) {
-      return cachedData;
-    }
+  // async getListOfProjectAndBugs(req: NextRequest) {
+  //   const key = `List-Of-Project-And-Bugs`;
+  //   const cachedData = await getCached(key);
+  //   if (cachedData) {
+  //     return cachedData;
+  //   }
 
-    const allActiveProjects = (await this.getAllActiveProjects()).projects;
+  //   const allActiveProjects = (await this.getAllActiveProjects()).projects;
 
-    const projectIdsAndName = allActiveProjects.map((p) => ({
-      projectId: p.id,
-      projectName: p.name,
-    }));
+  //   const projectIdsAndName = allActiveProjects.map((p) => ({
+  //     projectId: p.id,
+  //     projectName: p.name,
+  //   }));
 
-    const projectListWithData = [];
-    for (const data of projectIdsAndName) {
-      const projectDetail = await this.getAllTasksForGivenProjectId(
-        data.projectId.toString(),
-        req
-      );
-      const totalBugs = projectDetail.count;
-      const calculateData = await this.calculateBugMatrix(
-        projectDetail.tasks,
-        totalBugs
-      );
-      const response = {
-        id: data.projectId,
-        name: data.projectName,
-        ...calculateData,
-      };
-      projectListWithData.push(response);
-    }
-    await setCached(key, projectListWithData);
-    return projectListWithData;
-  }
+  //   const projectListWithData = [];
+  //   for (const data of projectIdsAndName) {
+  //     const projectDetail = await this.getAllTasksForGivenProjectId(
+  //       data.projectId.toString(),
+  //       req
+  //     );
+  //     const totalBugs = projectDetail.count;
+  //     const calculateData = await this.calculateBugMatrix(
+  //       projectDetail.tasks,
+  //       totalBugs
+  //     );
+  //     const response = {
+  //       id: data.projectId,
+  //       name: data.projectName,
+  //       ...calculateData,
+  //     };
+  //     projectListWithData.push(response);
+  //   }
+  //   await setCached(key, projectListWithData);
+  //   return projectListWithData;
+  // }
 
   async getStatusList(tasks: ITaskResponse[]) {
     const statusList = tasks.map((t) => t.status.toLocaleUpperCase());
@@ -404,38 +406,42 @@ export class ProjectsService {
     return status;
   }
 
-  async getRecentBugs(tasks: ITaskResponse[]): Promise<IRecentBugsResponse[]> {
+  async getRecentBugs(
+    tasks: ITaskResponse[],
+    users: IUserDetailResponse[]
+  ): Promise<IRecentBugsResponse[]> {
     const recentBugs = tasks.sort(
       (a, b) =>
         new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
 
-    const recentBugsResponse = await Promise.all(
-      recentBugs.map(async (t) => ({
-        projectId: t.projectId,
-        projectName: t.projectName,
-        description: t.description,
-        referredBy: t.requester_email,
-        assignedTo: await this.getUserDetails(t.assignee_ids),
-        created_at: t.created_at,
-        updated_at: t.updated_at,
-        tags: t.tag_names,
-        priority: PriorityId[t.priority_id],
-      }))
+    const recentBugsResponse = await this.groupProjectBasedOnNameAndId(
+      recentBugs,
+      users
     );
-    // console.log(recentBugsResponse.slice(0, 20));
+
     return recentBugsResponse.slice(0, 18);
   }
 
-  async getUserDetails(userId: number[]) {
-    const userDetails: IUserDetailResponse[] =
-      await this.userService.getAllUsers();
-    const userDetail = userDetails.filter((u) => {
-      if (userId.includes(u.id)) {
-        return true;
-      }
-    });
-    return userDetail;
+  async groupProjectBasedOnNameAndId(
+    tasks: ITaskResponse[],
+    users: IUserDetailResponse[]
+  ) {
+    const groupedBugs = tasks.map((t) => ({
+      projectId: t.projectId,
+      projectName: t.projectName,
+      description: t.description,
+      referredBy: t.requester_email,
+      createdAt: t.created_at,
+      updatedAt: t.updated_at,
+      assignedTo: users
+        .filter((u) => t.assignee_ids.includes(u.id))
+        .map((u) => u.name),
+
+      tags: t.tag_names,
+      priority: PriorityId[t.priority_id],
+    }));
+    return groupedBugs;
   }
 
   async calculateMonthlyBugs(tasks: ITaskResponse[]) {
@@ -467,16 +473,15 @@ export class ProjectsService {
   async generateReportReadyData(dashboardResponseData: IDashBoardResponseData) {
     const projectGroups = dashboardResponseData.tasks.reduce(
       (acc, task) => {
-        const projectName = task.projectName || "Unassigned";
+        const projectName = task.projectName;
 
         if (!acc[projectName]) {
           acc[projectName] = {
             totalBugs: 0,
             criticalBugs: 0,
             resolvedBugs: 0,
-            estimatedResolvedTime: 0,
+            description: [],
             tagStatistics: {} as Record<string, number>,
-            totalResolutionTime: 0, // Helper field for calculation
           };
         }
 
@@ -490,16 +495,8 @@ export class ProjectsService {
         }
 
         // Update resolved bugs and resolution time
-        if (task.status === "DONE" || task.status === "CLOSED") {
+        if (task.status === Status.DONE || task.status === Status.CLOSED) {
           acc[projectName].resolvedBugs++;
-          const resolutionTime =
-            new Date(task.updated_at).getTime() -
-            new Date(task.created_at).getTime();
-          acc[projectName].totalResolutionTime += resolutionTime;
-          acc[projectName].estimatedResolvedTime =
-            acc[projectName].totalResolutionTime /
-            acc[projectName].resolvedBugs /
-            (1000 * 60 * 60 * 24);
         }
 
         // Update tag statistics
@@ -522,6 +519,8 @@ export class ProjectsService {
             (acc[projectName].tagStatistics[splitTag] || 0) + 1;
         });
 
+        acc[projectName].description.push(task.description);
+
         return acc;
       },
       {} as Record<
@@ -530,9 +529,8 @@ export class ProjectsService {
           totalBugs: number;
           criticalBugs: number;
           resolvedBugs: number;
-          estimatedResolvedTime: number;
+          description: string[];
           tagStatistics: Record<string, number>;
-          totalResolutionTime: number;
         }
       >
     );
@@ -540,10 +538,9 @@ export class ProjectsService {
     // Clean up and format the data
     const formattedData = Object.entries(projectGroups).reduce(
       (acc, [projectName, data]) => {
-        const { totalResolutionTime, ...rest } = data;
+        const { ...rest } = data;
         acc[projectName] = {
           ...rest,
-          estimatedResolvedTime: +data.estimatedResolvedTime.toFixed(2),
         };
         return acc;
       },
@@ -553,7 +550,7 @@ export class ProjectsService {
           totalBugs: number;
           criticalBugs: number;
           resolvedBugs: number;
-          estimatedResolvedTime: number;
+          description: string[];
           tagStatistics: Record<string, number>;
         }
       >
@@ -562,14 +559,14 @@ export class ProjectsService {
     return formattedData;
   }
 
-  async getUserNames(userId: number) {
-    const userDetails: IUserDetailResponse[] =
-      await this.userService.getAllUsers();
-    const userDetail = userDetails.filter((u) => {
-      if (userId === u.id) {
-        return true;
-      }
-    });
-    return userDetail.map((u) => u.name)[0];
-  }
+  // async getUserNames(userId: number) {
+  //   const userDetails: IUserDetailResponse[] =
+  //     await this.userService.getAllUsers();
+  //   const userDetail = userDetails.filter((u) => {
+  //     if (userId === u.id) {
+  //       return true;
+  //     }
+  //   });
+  //   return userDetail.map((u) => u.name)[0];
+  // }
 }

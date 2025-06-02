@@ -10,26 +10,17 @@ import MonthlyBugTrends from "@/components/MonthlyBugTrends";
 import GenerateReportButton from "@/components/GenerateReportButton";
 import {
   IDashBoardResponseData,
+  IProjectData,
   IRecentBugsResponse,
+  IReportReadyData,
 } from "./api/projects/projects.type";
 import { apiConfig } from "@/app/api/configs/api-config";
 
 interface DashboardResponse {
   dashboardResponseData: IDashBoardResponseData;
   recentBugs: IRecentBugsResponse[];
-  reportReadyData: Array<{
-    projectId: number;
-    projectName: string;
-    description: string;
-    tags: string[];
-    priority: number;
-    status: string;
-    created_at: string;
-    updated_at: string;
-    assignedTo: number[];
-    reporter: string;
-    due_at: string;
-  }>;
+  reportReadyData: Record<string, IReportReadyData>;
+  activeProjects: IProjectData;
 }
 
 async function getDashboardData(
@@ -81,28 +72,32 @@ async function getDashboardData(
   }
 }
 
-async function getProjects() {
-  try {
-    const res = await fetch(`${apiConfig.nextPublicApiUrl}/api/projects/list`, {
-      cache: "no-store",
-    });
+// async function getAllActiveProjects() {
+//   try {
+//     const res = await fetch(
+//       `${apiConfig.nextPublicApiUrl}/api/projects/active`,
+//       {
+//         cache: "no-store",
+//       }
+//     );
 
-    if (!res.ok) {
-      throw new Error("Failed to fetch projects");
-    }
+//     if (!res.ok) {
+//       throw new Error("Failed to fetch projects");
+//     }
 
-    const data = await res.json();
-    return data;
-  } catch (error) {
-    console.error("Error fetching projects:", error);
-    throw error;
-  }
-}
+//     const data = await res.json();
 
-interface Project {
-  id: number;
-  name: string;
-}
+//     return data;
+//   } catch (error) {
+//     console.error("Error fetching projects:", error);
+//     throw error;
+//   }
+// }
+
+// interface Project {
+//   id: number;
+//   name: string;
+// }
 
 export default async function Dashboard({
   searchParams,
@@ -111,14 +106,12 @@ export default async function Dashboard({
 }) {
   try {
     const params = await searchParams;
-    const [dashboardData, projectsData] = await Promise.all([
-      getDashboardData(params),
-      getProjects(),
-    ]);
-
+    const dashboardData = await getDashboardData(params);
     const selectedProjectId = params?.projectId as string;
     const selectedProject = selectedProjectId
-      ? projectsData.find((p: Project) => p.id.toString() === selectedProjectId)
+      ? dashboardData.dashboardResponseData.tasks.find(
+          (t) => t.projectId.toString() === selectedProjectId
+        )
       : null;
 
     return (
@@ -129,12 +122,12 @@ export default async function Dashboard({
             <h1 className="text-3xl font-bold text-gray-900">
               Dashboard Overview
             </h1>
-            <GenerateReportButton dashboardData={dashboardData} />
+            {/* <GenerateReportButton dashboardData={dashboardData} /> */}
           </div>
 
           <Suspense fallback={<LoadingSpinner />}>
             <BugFilter
-              projects={projectsData}
+              projects={dashboardData.activeProjects.projects}
               statusList={dashboardData.dashboardResponseData.statusList}
             />
           </Suspense>
@@ -157,7 +150,7 @@ export default async function Dashboard({
                   }
                   title={
                     selectedProject
-                      ? `Top 5 Bug Categories - ${selectedProject.name}`
+                      ? `Top 5 Bug Categories - ${selectedProject.projectName}`
                       : "Top 5 Bug Categories Overview"
                   }
                 />
@@ -176,10 +169,10 @@ export default async function Dashboard({
                   }
                   title={
                     selectedProject
-                      ? `All Bug Categories - ${selectedProject.name}`
+                      ? `All Bug Categories - ${selectedProject.projectName}`
                       : "All Bug Categories Overview"
                   }
-                  projectId={selectedProject?.id.toString() || null}
+                  projectId={selectedProject?.projectId.toString() || null}
                 />
               )}
             </Suspense>
@@ -191,7 +184,7 @@ export default async function Dashboard({
                     monthlyBugs={
                       dashboardData.dashboardResponseData.monthlyBugs
                     }
-                    projectName={selectedProject.name}
+                    projectName={selectedProject.projectName}
                   />
                 </Suspense>
               )}

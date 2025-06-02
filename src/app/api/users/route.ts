@@ -1,3 +1,3 @@
-import { getUsers } from "@/app/api/users/users.controller";
+import { getUserBugStatistics } from "@/app/api/users/users.controller";
 
-export const GET = getUsers;
+export const GET = getUserBugStatistics;

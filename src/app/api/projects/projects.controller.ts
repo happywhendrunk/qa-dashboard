@@ -51,7 +51,7 @@ export const getAllTasksInOrganization = async (req: NextRequest) => {
   return NextResponse.json(tasks);
 };
 
-export const getListOfProjectAndBugs = async (req: NextRequest) => {
-  const projectLists = await projectsService.getListOfProjectAndBugs(req);
-  return NextResponse.json(projectLists);
-};
+// export const getListOfProjectAndBugs = async (req: NextRequest) => {
+//   const projectLists = await projectsService.getListOfProjectAndBugs(req);
+//   return NextResponse.json(projectLists);
+// };
