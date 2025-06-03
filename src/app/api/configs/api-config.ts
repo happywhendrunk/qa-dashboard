@@ -8,6 +8,8 @@ export const apiConfig = {
   nextPublicApiUrl: process.env.NEXT_PUBLIC_API_URL,
   openAIApiKey: process.env.OPEN_AI_API_KEY,
   geminiApiKey: process.env.GEMINI_API_KEY,
+  redisToken: process.env.UPSTASH_REDIS_REST_TOKEN,
+  redisUrl: process.env.UPSTASH_REDIS_REST_URL,
 };
 
 export const bugHerdAuth = {

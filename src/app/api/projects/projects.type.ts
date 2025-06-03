@@ -140,13 +140,14 @@ export const TagStatistics = object({
 });
 
 export type ITagStatistics = z.infer<typeof TagStatistics>;
-export interface IReportReadyData {
-  totalBugs: number;
-  criticalBugs: number;
-  resolvedBugs: number;
-  tagStatistics: Record<string, number>;
-}
+export const ReportReadyData = object({
+  totalBugs: number(),
+  criticalBugs: number(),
+  resolvedBugs: number(),
+  tagStatistics: TagStatistics,
+});
 
+export type IReportReadyData = z.infer<typeof ReportReadyData>;
 export const DashboardResponseData = object({
   tasks: array(TaskResponse),
   totalBugs: number(),
@@ -218,3 +219,12 @@ export enum Tag {
   CMS = "CMS",
   ALIGNMENT = "Alignment",
 }
+
+export const TaskAccrossProjects = object({
+  dashboardResponseData: DashboardResponseData,
+  activeProjects: RawProjectData,
+  recentBugs: array(RecentBugsResponse),
+  reportReadyData: ReportReadyData,
+});
+
+export type ITaskAccrossProjects = z.infer<typeof TaskAccrossProjects>;

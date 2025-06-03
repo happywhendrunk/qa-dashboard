@@ -11,16 +11,20 @@ interface UserBugStats {
   totalBugsReported: number;
   topTags: Array<{ tag: string; count: number }>;
   tags: Record<string, number>;
+  assignee: Record<string, number>;
   topAssignees: Array<{ id: string; name: string; count: number }>;
   priorityDistribution: Record<string, number>;
 }
 
-async function getUserStats(): Promise<UserBugStats[]> {
+async function getReporterStats(): Promise<UserBugStats[]> {
   try {
-    const res = await fetch(`${apiConfig.nextPublicApiUrl}/api/users`, {
-      cache: "no-store",
-      next: { revalidate: 0 },
-    });
+    const res = await fetch(
+      `${apiConfig.nextPublicApiUrl}/api/users/reporter`,
+      {
+        cache: "no-store",
+        next: { revalidate: 0 },
+      }
+    );
 
     if (!res.ok) {
       throw new Error("Failed to fetch user statistics");
@@ -39,7 +43,7 @@ async function getUserStats(): Promise<UserBugStats[]> {
 }
 
 export default async function UserProjects() {
-  const userStats = await getUserStats();
+  const userStats = await getReporterStats();
 
   return (
     <div className="min-h-screen bg-gray-100">

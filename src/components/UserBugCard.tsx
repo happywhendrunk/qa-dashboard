@@ -8,6 +8,7 @@ interface UserBugStats {
   email: string;
   totalBugsReported: number;
   tags: Record<string, number>;
+  assignee: Record<string, number>;
   topAssignees: Array<{ id: string; name: string; count: number }>;
   priorityDistribution: Record<string, number>;
 }
@@ -33,10 +34,11 @@ const UserDetailsModal: React.FC<{
     .filter(([, count]) => count > 0)
     .sort(([, countA], [, countB]) => countB - countA)
     .slice(0, 5);
-  console.log(user.tags);
-  const nonZeroAssignees = user.topAssignees.filter(
-    (assignee) => assignee.count > 0
-  );
+  user.tags;
+  const topAssignees = Object.entries(user.assignee)
+    .filter(([, count]) => count > 0)
+    .sort(([, countA], [, countB]) => countB - countA)
+    .slice(0, 5);
   const nonZeroPriorities = Object.entries(user.priorityDistribution).filter(
     ([, count]) => count > 0
   );
@@ -84,23 +86,21 @@ const UserDetailsModal: React.FC<{
             </div>
           )}
 
-          {nonZeroAssignees.length > 0 && (
+          {topAssignees.length > 0 && (
             <div>
               <h3 className="text-lg font-semibold text-gray-700 mb-3">
                 Most Assigned To
               </h3>
               <div className="bg-gray-50 rounded-lg p-4 space-y-2">
-                {nonZeroAssignees.map((assignee) => (
+                {topAssignees.map(([assignee, count]) => (
                   <div
-                    key={assignee.id}
+                    key={assignee}
                     className="flex justify-between items-center"
                   >
                     <span className="text-gray-600">
-                      {formatName(assignee.name)}
+                      {formatName(assignee)}
                     </span>
-                    <span className="font-medium text-gray-800">
-                      {assignee.count}
-                    </span>
+                    <span className="font-medium text-gray-800">{count}</span>
                   </div>
                 ))}
               </div>

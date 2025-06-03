@@ -52,7 +52,7 @@ export class ProjectsService {
     const projectDataFromCache = await getCached("All-Active-Projects");
 
     if (projectDataFromCache) {
-      return projectDataFromCache;
+      return projectDataFromCache as IProjectData;
     }
 
     const activeProjectUrl = bugHerdEndpoints.listActiveProjects;
@@ -65,13 +65,13 @@ export class ProjectsService {
     return projectData;
   }
 
-  async getProjectById(id: string) {
+  async getProjectById(id: string): Promise<IProject[]> {
     const key = `Project-${id}`;
 
     const dataFromCache = await getCached(key);
 
     if (dataFromCache) {
-      return dataFromCache;
+      return dataFromCache as IProject[];
     }
 
     const project: IProjectData = await this.getAllActiveProjects();
@@ -90,12 +90,13 @@ export class ProjectsService {
   ): Promise<ITaskWithCountData> {
     // const queries = await this.getQueriesFromURL(req);
     const projectDetail: IProject[] = await this.getProjectById(projectId);
+
     const key = `Bug-${projectId}`;
     const tasksInCache = await getCached(key);
 
     // if data is found in cache return directly from there
     if (tasksInCache) {
-      return tasksInCache;
+      return tasksInCache as ITaskWithCountData;
     }
     const entireTasksWithinAProject = [];
     const page = 1;
@@ -224,7 +225,6 @@ export class ProjectsService {
         : allProjectsTasks;
 
       flatTasks = filteredTasks.flatMap((t) => t.tasks);
-
       // tagStatistics = await this.calculateTagStatistics(flatTasks);
       // Apply reporter filter
       // if reporter is others then filter out the qa emails
@@ -256,9 +256,6 @@ export class ProjectsService {
       tagStatistics,
       statusList,
       monthlyBugs,
-      // monthlyBugs: queries.projectId
-      //   ? await this.calculateMonthlyBugs(flatTasks)
-      //   : undefined,
     };
     const reportReadyData = await this.generateReportReadyData(
       dashboardResponseData
@@ -268,11 +265,12 @@ export class ProjectsService {
       recentBugs,
       reportReadyData,
     });
+
     return {
       dashboardResponseData,
+      activeProjects,
       recentBugs,
       reportReadyData,
-      activeProjects,
     };
   }
 
@@ -443,7 +441,7 @@ export class ProjectsService {
             criticalBugs: 0,
             resolvedBugs: 0,
             description: [],
-            tagStatistics: {} as Record<string, number>,
+            tagStatistics: {},
           };
         }
 
@@ -520,15 +518,4 @@ export class ProjectsService {
 
     return formattedData;
   }
-
-  // async getUserNames(userId: number) {
-  //   const userDetails: IUserDetailResponse[] =
-  //     await this.userService.getAllUsers();
-  //   const userDetail = userDetails.filter((u) => {
-  //     if (userId === u.id) {
-  //       return true;
-  //     }
-  //   });
-  //   return userDetail.map((u) => u.name)[0];
-  // }
 }
