@@ -7,7 +7,7 @@ import TagStatisticsPieChart from "@/components/TagStatisticsPieChart";
 import BugTagsBarChart from "@/components/BugTagsBarChart";
 import RecentBugs from "@/components/RecentBugs";
 import MonthlyBugTrends from "@/components/MonthlyBugTrends";
-import GenerateReportButton from "@/components/GenerateReportButton";
+// import GenerateReportButton from "@/components/GenerateReportButton";
 import {
   IDashBoardResponseData,
   IProjectData,
@@ -24,7 +24,7 @@ interface DashboardResponse {
 }
 
 async function getDashboardData(
-  searchParams?: { [key: string]: string | string[] } | null
+  searchParams?: { [key: string]: string | string[] } | undefined
 ): Promise<DashboardResponse> {
   try {
     // Build query string from searchParams
@@ -98,11 +98,11 @@ async function getDashboardData(
 //   id: number;
 //   name: string;
 // }
-
+export const dynamic = "force-dynamic";
 export default async function Dashboard({
   searchParams,
 }: {
-  searchParams?: Promise<{ [key: string]: string }> | null;
+  searchParams?: Promise<{ [key: string]: string | string[] }> | undefined;
 }) {
   try {
     const params = await searchParams;

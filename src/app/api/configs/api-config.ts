@@ -13,6 +13,6 @@ export const apiConfig = {
 };
 
 export const bugHerdAuth = {
-  username: apiConfig.bugHerdApiKey,
+  username: apiConfig.bugHerdApiKey as string,
   password: "x",
 };

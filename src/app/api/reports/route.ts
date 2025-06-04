@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateBugReport } from "./generate-report";
-import { openai, openAiConfig } from "../configs/openai-config";
+import { openai, openAiConfig } from "@/app/api/configs/openai-config";
 import fs from "fs";
 import path from "path";
 

@@ -34,7 +34,7 @@ const UserDetailsModal: React.FC<{
     .filter(([, count]) => count > 0)
     .sort(([, countA], [, countB]) => countB - countA)
     .slice(0, 5);
-  user.tags;
+
   const topAssignees = Object.entries(user.assignee)
     .filter(([, count]) => count > 0)
     .sort(([, countA], [, countB]) => countB - countA)

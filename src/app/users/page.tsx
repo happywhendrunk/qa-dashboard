@@ -42,6 +42,7 @@ async function getReporterStats(): Promise<UserBugStats[]> {
   }
 }
 
+export const dynamic = "force-dynamic";
 export default async function UserProjects() {
   const userStats = await getReporterStats();
 

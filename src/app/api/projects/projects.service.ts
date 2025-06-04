@@ -58,7 +58,9 @@ export class ProjectsService {
     const activeProjectUrl = bugHerdEndpoints.listActiveProjects;
 
     const projectData: IProjectData = (
-      await axios.get(activeProjectUrl, { auth: bugHerdAuth })
+      await axios.get(activeProjectUrl, {
+        auth: bugHerdAuth,
+      })
     ).data;
 
     await setCached(key, projectData);
@@ -85,8 +87,8 @@ export class ProjectsService {
   }
 
   async getAllTasksForGivenProjectId(
-    projectId: string,
-    req: NextRequest
+    projectId: string
+    // req: NextRequest
   ): Promise<ITaskWithCountData> {
     // const queries = await this.getQueriesFromURL(req);
     const projectDetail: IProject[] = await this.getProjectById(projectId);
@@ -204,8 +206,7 @@ export class ProjectsService {
     if (queries.projectId) {
       // Single project case
       const projectTasks = await this.getAllTasksForGivenProjectId(
-        queries.projectId,
-        req
+        queries.projectId
       );
       const filteredTasks = applyFilterToTasks(queries, [projectTasks]);
       flatTasks = filteredTasks.flatMap((t) => t.tasks);
@@ -215,7 +216,7 @@ export class ProjectsService {
       // Multiple projects case
       const allProjectsTasks = await Promise.all(
         activeProjects.projects.map((project: IProject) =>
-          this.getAllTasksForGivenProjectId(project.id.toString(), req)
+          this.getAllTasksForGivenProjectId(project.id.toString())
         )
       );
 

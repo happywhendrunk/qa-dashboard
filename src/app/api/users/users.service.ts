@@ -61,7 +61,7 @@ export class UsersService {
     const users = await this.getAllUsers();
     const userStats: Record<string, UserBugStats> = {};
     const userMap = new Map(users.map((user) => [user.id.toString(), user]));
-    const assignee: Record<string, number> = {};
+    // const assignee: Record<string, number> = {};
 
     try {
       // Initialize user stats

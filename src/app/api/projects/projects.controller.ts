@@ -22,14 +22,8 @@ export const getProjectById = async (
   return NextResponse.json(project);
 };
 
-export const getAllTasksInProject = async (
-  projectId: string,
-  req: NextRequest
-) => {
-  const tasks = await projectsService.getAllTasksForGivenProjectId(
-    projectId,
-    req
-  );
+export const getAllTasksInProject = async (projectId: string) => {
+  const tasks = await projectsService.getAllTasksForGivenProjectId(projectId);
   return NextResponse.json(tasks);
 };
 
