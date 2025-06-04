@@ -15,6 +15,7 @@ import {
   IReportReadyData,
 } from "./api/projects/projects.type";
 import { apiConfig } from "@/app/api/configs/api-config";
+import { headers } from "next/headers";
 
 interface DashboardResponse {
   dashboardResponseData: IDashBoardResponseData;
@@ -29,6 +30,10 @@ async function getDashboardData(
   try {
     // Build query string from searchParams
     const params = new URLSearchParams();
+
+    const headerList = await headers();
+    const host = headerList.get("host");
+    const isLive = apiConfig.environment === "production";
 
     if (searchParams) {
       // Convert searchParams to entries safely
@@ -48,15 +53,10 @@ async function getDashboardData(
 
     // Fetch tasks with filters
     const res = await fetch(
-      `${apiConfig.nextPublicApiUrl}/api/projects/tasks${queryString}`,
+      `${isLive ? "https" : "http"}://${host}/api/projects/tasks${queryString}`,
       {
         cache: "no-store",
         next: { revalidate: 0 },
-        headers: {
-          "Cache-Control": "no-cache, no-store, must-revalidate",
-          Pragma: "no-cache",
-          Expires: "0",
-        },
       }
     );
 
@@ -72,32 +72,6 @@ async function getDashboardData(
   }
 }
 
-// async function getAllActiveProjects() {
-//   try {
-//     const res = await fetch(
-//       `${apiConfig.nextPublicApiUrl}/api/projects/active`,
-//       {
-//         cache: "no-store",
-//       }
-//     );
-
-//     if (!res.ok) {
-//       throw new Error("Failed to fetch projects");
-//     }
-
-//     const data = await res.json();
-
-//     return data;
-//   } catch (error) {
-//     console.error("Error fetching projects:", error);
-//     throw error;
-//   }
-// }
-
-// interface Project {
-//   id: number;
-//   name: string;
-// }
 export const dynamic = "force-dynamic";
 export default async function Dashboard({
   searchParams,

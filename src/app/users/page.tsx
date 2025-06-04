@@ -3,6 +3,7 @@ import { apiConfig } from "@/app/api/configs/api-config";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import Sidebar from "@/components/Sidebar";
 import UserBugCard from "@/components/UserBugCard";
+import { headers } from "next/headers";
 
 interface UserBugStats {
   userId: string;
@@ -18,8 +19,11 @@ interface UserBugStats {
 
 async function getReporterStats(): Promise<UserBugStats[]> {
   try {
+    const headerList = await headers();
+    const host = headerList.get("host");
+    const isLive = apiConfig.environment === "production";
     const res = await fetch(
-      `${apiConfig.nextPublicApiUrl}/api/users/reporter`,
+      `${isLive ? "https" : "http"}://${host}/api/users/reporter`,
       {
         cache: "no-store",
         next: { revalidate: 0 },

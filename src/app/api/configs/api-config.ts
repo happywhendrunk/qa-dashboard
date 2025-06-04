@@ -10,6 +10,7 @@ export const apiConfig = {
   geminiApiKey: process.env.GEMINI_API_KEY,
   redisToken: process.env.UPSTASH_REDIS_REST_TOKEN,
   redisUrl: process.env.UPSTASH_REDIS_REST_URL,
+  environment: process.env.APP_ENV,
 };
 
 export const bugHerdAuth = {
