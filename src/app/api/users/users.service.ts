@@ -29,7 +29,7 @@ export class UsersService {
     const key = "All-Users";
     const cachedData = await getCached(key);
     if (cachedData) {
-      return cachedData;
+      return cachedData as IUserDetailResponse[];
     }
     const urlToFetchUser = bugHerdEndpoints.getUsersDetail;
     const userData = (
