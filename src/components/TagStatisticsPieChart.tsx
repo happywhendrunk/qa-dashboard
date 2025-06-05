@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
-import { ITagCount } from "../app/api/projects/projects.type";
+import { ITagCount, Tag } from "../app/api/projects/projects.type";
 
 // Define colors for the pie chart segments with better contrast
 const COLORS = [
@@ -27,23 +27,19 @@ const TagStatisticsPieChart: React.FC<TagStatisticsPieChartProps> = ({
   title = "Bug Tags Distribution",
 }) => {
   // Get top 5 tags by count and combine the rest into "Others"
-  const sortedTags = [...tagStats].sort((a, b) => b.count - a.count);
+
+  //filter the tags that are not in the Tag enum
+  const filteredTags = tagStats.filter(
+    (tag) => Tag[tag.tag as keyof typeof Tag]
+  );
+
+  const sortedTags = [...filteredTags].sort((a, b) => b.count - a.count);
   const top5Tags = sortedTags.slice(0, 5);
-  const otherTags = sortedTags.slice(5);
 
   const chartData = top5Tags.map((stat) => ({
     name: stat.tag,
     value: stat.count,
   }));
-
-  // Add "Others" category if there are more tags
-  if (otherTags.length > 0) {
-    const othersCount = otherTags.reduce((sum, tag) => sum + tag.count, 0);
-    chartData.push({
-      name: "Others",
-      value: othersCount,
-    });
-  }
 
   if (chartData.length === 0) {
     return (

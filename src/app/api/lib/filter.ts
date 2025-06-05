@@ -1,11 +1,11 @@
 import {
-  FilterTasks,
+  IFilterTasks,
   ITaskWithCountData,
   PriorityId,
 } from "@/app/api/projects/projects.type";
 
 export const applyFilterToTasks = (
-  queries: FilterTasks,
+  queries: IFilterTasks,
   tasks: ITaskWithCountData[]
 ) => {
   const filteredTasks = tasks.map((taskGroup) => {
@@ -55,14 +55,6 @@ export const applyFilterToTasks = (
         return false;
       }
 
-      // Assignee filter
-      if (queries.assignedToId) {
-        const assigneeId = parseInt(queries.assignedToId, 10);
-        if (isNaN(assigneeId) || !task.assignee_ids.includes(assigneeId)) {
-          return false;
-        }
-      }
-
       return true;
     });
 
@@ -75,7 +67,7 @@ export const applyFilterToTasks = (
   return filteredTasks;
 };
 
-export const hasQueries = (queries: FilterTasks): boolean => {
+export const hasQueries = (queries: IFilterTasks): boolean => {
   return Object.entries(queries).some(
     ([_, value]) => value !== undefined && value !== "" && value !== null
   );

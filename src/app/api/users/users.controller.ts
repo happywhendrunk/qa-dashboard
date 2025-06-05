@@ -12,3 +12,9 @@ export const getUserBugStatistics = async (req: NextRequest) => {
   const userStats = await userService.getUserBugStatistics(req);
   return NextResponse.json(userStats);
 };
+
+export const getAssigneeBugStatistics = async (req: NextRequest) => {
+  const userService = new UsersService();
+  const assigneeStats = await userService.getAssigneeBugStatistics(req);
+  return NextResponse.json(assigneeStats);
+};

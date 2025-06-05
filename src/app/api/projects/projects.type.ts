@@ -84,15 +84,15 @@ export const TaskWithCountData = object({
 });
 
 export type ITaskWithCountData = z.infer<typeof TaskWithCountData>;
-export interface FilterTasks {
-  projectId?: string;
-  startDate?: string;
-  endDate?: string;
-  status?: string;
-  priority?: string;
-  assignedToId?: string;
-  reporter?: string;
-}
+export const FilterTasks = object({
+  projectId: string().optional(),
+  startDate: string().optional(),
+  endDate: string().optional(),
+  status: string().optional(),
+  priority: string().optional(),
+  reporter: string().optional(),
+});
+export type IFilterTasks = z.infer<typeof FilterTasks>;
 
 export enum StatusId {
   BACKLOG = 0,
@@ -141,9 +141,9 @@ export const TagStatistics = object({
 
 export type ITagStatistics = z.infer<typeof TagStatistics>;
 export const ReportReadyData = object({
-  totalBugs: number(),
   criticalBugs: number(),
-  resolvedBugs: number(),
+  description: string(),
+  query: FilterTasks,
   tagStatistics: TagStatistics,
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { FilterTasks, Priority } from "@/app/api/projects/projects.type";
+import { IFilterTasks, Priority } from "@/app/api/projects/projects.type";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 
@@ -35,7 +35,7 @@ const BugFilter = ({ projects, statusList }: BugFilterProps) => {
     [searchParams]
   );
 
-  const handleFilterChange = (name: keyof FilterTasks, value: string) => {
+  const handleFilterChange = (name: keyof IFilterTasks, value: string) => {
     const queryString = createQueryString(name, value);
     const currentPath = window.location.pathname;
     router.push(`${currentPath}?${queryString}`);

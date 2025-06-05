@@ -3,9 +3,9 @@ import { bugHerdAuth } from "@/app/api/configs/api-config";
 import { bugHerdEndpoints } from "@/app/api/configs/endpoints";
 import {
   BugReporter,
-  FilterTasks,
   IAllProjectsCalculatedResponse,
   IDashBoardResponseData,
+  IFilterTasks,
   IProject,
   IProjectData,
   IRawTaskData,
@@ -25,7 +25,6 @@ import { emailOfQAs } from "../constant/email";
 import { UsersService } from "@/app/api/users/users.service";
 
 export class ProjectsService {
-  userService = new UsersService();
   async getAllProjects() {
     const key = "All-Projects";
 
@@ -189,10 +188,11 @@ export class ProjectsService {
   }
 
   async getAllTasksAcrossProjects(req: NextRequest) {
+    const userService = new UsersService();
     const queries = await this.getQueriesFromURL(req);
     const activeProjects = await this.getAllActiveProjects();
-    const allUsers = await this.userService.getAllUsers();
-    const key = `ALL-PROJECTS-WITH-TASKS-${queries.projectId}:${queries.status}:${queries.priority}:${queries.startDate}:${queries.endDate}:${queries.reporter}:${queries.assignedToId}`;
+    const allUsers = await userService.getAllUsers();
+    const key = `ALL-PROJECTS-WITH-TASKS-${queries.projectId}:${queries.status}:${queries.priority}:${queries.startDate}:${queries.endDate}:${queries.reporter}`;
 
     const cachedData = await getCached(key);
     if (cachedData) {
@@ -313,21 +313,26 @@ export class ProjectsService {
     for (const task of tasks) {
       for (const tag of task.tag_names) {
         // Handle special cases first
+
         if (
           tag === Tag.CLIENT_FEEDBACK ||
           tag === Tag.CLIENT_INTERNAL_DISCUSSION ||
           tag === Tag.CT_FEEDBACK ||
           tag === Tag.CHANGE_REQUEST
         ) {
-          tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+          tagCounts[tag.toUpperCase()] =
+            (tagCounts[tag.toUpperCase()] || 0) + 1;
           totalCount++;
           continue;
         }
 
-        // Handle regular tags
-        const splitTag = tag.split(" ")[0];
+        // Handle regular tags which are in the tag enum
+        const splitTag = (
+          tag.includes(", ") ? tag.split(", ")[0] : tag.split(" ")[0]
+        ).trim();
 
-        tagCounts[splitTag] = (tagCounts[splitTag] || 0) + 1;
+        tagCounts[splitTag.toUpperCase()] =
+          (tagCounts[splitTag.toUpperCase()] || 0) + 1;
         totalCount++;
       }
     }
@@ -348,13 +353,12 @@ export class ProjectsService {
   }
 
   async getQueriesFromURL(req: NextRequest) {
-    const query: FilterTasks = {
+    const query: IFilterTasks = {
       projectId: req.nextUrl.searchParams.get("projectId") || undefined,
       startDate: req.nextUrl.searchParams.get("startDate") || undefined,
       endDate: req.nextUrl.searchParams.get("endDate") || undefined,
       status: req.nextUrl.searchParams.get("status") || undefined,
       priority: req.nextUrl.searchParams.get("priority") || undefined,
-      assignedToId: req.nextUrl.searchParams.get("assignedToId") || undefined,
       reporter: req.nextUrl.searchParams.get("reporter") || undefined,
     };
     return query;
@@ -438,26 +442,16 @@ export class ProjectsService {
 
         if (!acc[projectName]) {
           acc[projectName] = {
-            totalBugs: 0,
             criticalBugs: 0,
-            resolvedBugs: 0,
             description: [],
             tagStatistics: {},
           };
         }
 
-        // Update bug counts
-        acc[projectName].totalBugs++;
-
         // Update critical bugs
-        if (task.priority_id === 4) {
+        if (task.priority_id === 1) {
           // CRITICAL
           acc[projectName].criticalBugs++;
-        }
-
-        // Update resolved bugs and resolution time
-        if (task.status === Status.DONE || task.status === Status.CLOSED) {
-          acc[projectName].resolvedBugs++;
         }
 
         // Update tag statistics
@@ -487,9 +481,7 @@ export class ProjectsService {
       {} as Record<
         string,
         {
-          totalBugs: number;
           criticalBugs: number;
-          resolvedBugs: number;
           description: string[];
           tagStatistics: Record<string, number>;
         }
@@ -508,9 +500,7 @@ export class ProjectsService {
       {} as Record<
         string,
         {
-          totalBugs: number;
           criticalBugs: number;
-          resolvedBugs: number;
           description: string[];
           tagStatistics: Record<string, number>;
         }

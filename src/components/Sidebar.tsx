@@ -9,6 +9,7 @@ const Sidebar = () => {
   const navItems = [
     { name: "Dashboard", path: "/" },
     { name: "Bugs Reported by User", path: "/users" },
+    { name: "Bugs Assigned to User", path: "/assignees" },
   ];
 
   return (

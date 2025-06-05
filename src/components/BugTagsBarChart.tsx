@@ -10,7 +10,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { ITagCount } from "../app/api/projects/projects.type";
+import { ITagCount, Tag } from "../app/api/projects/projects.type";
 
 interface BugTagsBarChartProps {
   tagStats: ITagCount[];
@@ -37,15 +37,23 @@ const BugTagsBarChart: React.FC<BugTagsBarChartProps> = ({
   projectId = null,
 }) => {
   // Filter and sort tags by count in descending order
-  const chartData = [...tagStats]
-    .filter((stat) => (projectId ? true : stat.count > 5))
+  const enumBasedTags = tagStats.filter(
+    (stat) => Tag[stat.tag.split(" ").join("_") as keyof typeof Tag]
+  );
+  const filteredOtherTags = tagStats.filter(
+    (stat) => !Tag[stat.tag.split(" ").join("_") as keyof typeof Tag]
+  );
+  const sortedFilteredTags = [...filteredOtherTags]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+  const chartData = [...enumBasedTags, ...sortedFilteredTags]
+    .filter((stat) => (projectId ? true : stat.count))
     .sort((a, b) => b.count - a.count)
     .map((stat, index) => ({
       name: stat.tag,
       count: stat.count,
       fill: COLORS[index % COLORS.length],
     }));
-
   if (chartData.length === 0) {
     return (
       <div className="w-full h-[800px] bg-white rounded-lg shadow-sm p-4 flex items-center justify-center">

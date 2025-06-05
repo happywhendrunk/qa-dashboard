@@ -24,7 +24,16 @@ interface UserBugStats {
   priorityDistribution: Record<string, number>;
 }
 
+interface AssigneeBugStats {
+  name: string | undefined;
+  email: string;
+  tags: Record<string, number>;
+  requesterEmail: Record<string, number>;
+  status: Record<string, number>;
+}
+
 export class UsersService {
+  projectsService = new ProjectsService();
   async getAllUsers(): Promise<IUserDetailResponse[]> {
     const key = "All-Users";
     const cachedData = await getCached(key);
@@ -52,10 +61,9 @@ export class UsersService {
     if (cachedData) {
       return cachedData;
     }
-    const projectsService = new ProjectsService();
 
     // Get all tasks
-    const allTasks = await projectsService.getAllTasksAcrossProjects(req);
+    const allTasks = await this.projectsService.getAllTasksAcrossProjects(req);
     const taskFromDashboard: ITaskResponse[] =
       allTasks.dashboardResponseData?.tasks || [];
     const users = await this.getAllUsers();
@@ -110,7 +118,9 @@ export class UsersService {
               (userStats[userEmail].tags[tag] || 0) + 1;
           } else {
             // Use first word of tag for categorization
-            const baseTag = tag.split(" ")[0];
+            const baseTag = tag.includes(", ")
+              ? tag.split(", ")[0]
+              : tag.split(" ")[0];
             userStats[userEmail].tags[baseTag] =
               (userStats[userEmail].tags[baseTag] || 0) + 1;
           }
@@ -140,6 +150,76 @@ export class UsersService {
       console.error("Error fetching user statistics:", error);
       return NextResponse.json(
         { error: "Failed to fetch user statistics" },
+        { status: 500 }
+      );
+    }
+  }
+
+  async getAssigneeBugStatistics(req: NextRequest) {
+    const key = "Assignee-Bug-Statistics";
+    const cachedData = await getCached(key);
+    if (cachedData) {
+      return cachedData;
+    }
+
+    const allTasks = await this.projectsService.getAllTasksAcrossProjects(req);
+    const taskFromDashboard: ITaskResponse[] =
+      allTasks.dashboardResponseData?.tasks || [];
+    const users = await this.getAllUsers();
+    const assigneeStats: Record<string, AssigneeBugStats> = {};
+    const userMap = new Map(users.map((user) => [user.id.toString(), user]));
+    // const assignee: Record<string, number> = {};
+
+    try {
+      //get assignee details from the task where assignee_ids is array of user ids and we need user name and email.
+      // Initialize user stats
+      users.forEach((user) => {
+        assigneeStats[user.email] = {
+          name: user.name,
+          email: user.email as string,
+          tags: {},
+          requesterEmail: {},
+          status: {},
+        };
+      });
+
+      taskFromDashboard.forEach((t) => {
+        t.assignee_ids.forEach((user) => {
+          const assigneeId = user.toString();
+          const assigneeName = userMap.get(assigneeId)?.name;
+          if (assigneeName) {
+            const assigneeEmail = userMap.get(assigneeId)?.email as string;
+            if (!assigneeStats[assigneeEmail]) {
+              assigneeStats[assigneeEmail] = {
+                name: assigneeName,
+                email: assigneeEmail,
+                tags: {},
+                requesterEmail: {},
+                status: {},
+              };
+            }
+            t.tag_names.forEach((tag) => {
+              const baseTag = tag.includes(", ")
+                ? tag.split(", ")[0]
+                : tag.split(" ")[0];
+              assigneeStats[assigneeEmail].tags[baseTag] =
+                (assigneeStats[assigneeEmail].tags[baseTag] || 0) + 1;
+            });
+
+            assigneeStats[assigneeEmail].requesterEmail[t.requester_email] =
+              (assigneeStats[assigneeEmail].requesterEmail[t.requester_email] ||
+                0) + 1;
+            assigneeStats[assigneeEmail].status[t.status] =
+              (assigneeStats[assigneeEmail].status[t.status] || 0) + 1;
+          }
+        });
+      });
+      // console.log(assigneeStats);
+      return assigneeStats;
+    } catch (error) {
+      console.error("Error fetching assignee statistics:", error);
+      return NextResponse.json(
+        { error: "Failed to fetch assignee statistics" },
         { status: 500 }
       );
     }
