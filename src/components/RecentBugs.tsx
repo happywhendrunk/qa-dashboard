@@ -33,9 +33,7 @@ export default function RecentBugs({ recentBugs }: RecentBugsProps) {
               </span>
             </div>
 
-            <p className="text-gray-700 text-sm mb-3 line-clamp-2">
-              {bug.description}
-            </p>
+            <p className="text-gray-700 text-sm mb-3 ">{bug.description}</p>
 
             <div className="mb-3">
               <div className="text-sm text-gray-500">
